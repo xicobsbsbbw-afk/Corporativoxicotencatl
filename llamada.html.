@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Mi App de Llamadas WiFi</title>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #1a1a1a; color: white; text-align: center; padding: 20px; }
+        .card { background: #2d2d2d; padding: 20px; border-radius: 20px; max-width: 350px; margin: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .my-id { background: #444; padding: 10px; border-radius: 10px; color: #00ff88; font-weight: bold; margin-bottom: 20px; border: 1px dashed #00ff88; }
+        input { width: 80%; padding: 15px; border-radius: 10px; border: none; margin-bottom: 10px; font-size: 1.2rem; text-align: center; }
+        button { width: 85%; padding: 15px; border-radius: 50px; border: none; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-call { background: #28a745; color: white; margin-bottom: 10px; }
+        .btn-hangup { background: #dc3545; color: white; display: none; }
+        .status { margin-top: 15px; font-size: 0.9rem; color: #bbb; }
+        video { width: 0; height: 0; } /* El audio no necesita verse */
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>📞 Phone WiFi</h2>
+    <p>Tu "Número" (ID) actual es:</p>
+    <div id="my-id-display" class="my-id">Cargando...</div>
+
+    <input type="text" id="remote-id" placeholder="ID de tu amigo">
+    <button class="btn-call" id="call-btn" onclick="makeCall()">LLAMAR</button>
+    <button class="btn-hangup" id="hangup-btn" onclick="hangUp()">COLGAR</button>
+
+    <div id="status" class="status">Listo para conectar</div>
+</div>
+
+<audio id="remote-audio" autoplay></audio>
+
+<script>
+    const peer = new Peer(); // Crea una conexión única para ti
+    let currentCall;
+
+    // 1. Mostrar tu ID automático
+    peer.on('open', (id) => {
+        document.getElementById('my-id-display').innerText = id;
+    });
+
+    // 2. Escuchar llamadas entrantes
+    peer.on('call', (call) => {
+        if (confirm("¿Aceptar llamada entrante?")) {
+            navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+                call.answer(stream);
+                handleCall(call);
+            });
+        }
+    });
+
+    // 3. Función para llamar a otro ID
+    function makeCall() {
+        const remoteId = document.getElementById('remote-id').value;
+        if (!remoteId) return alert("Escribe el ID de la otra persona");
+
+        navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+            const call = peer.call(remoteId, stream);
+            handleCall(call);
+        });
+    }
+
+    function handleCall(call) {
+        currentCall = call;
+        document.getElementById('status').innerText = "En llamada...";
+        document.getElementById('call-btn').style.display = "none";
+        document.getElementById('hangup-btn').style.display = "inline-block";
+
+        call.on('stream', (remoteStream) => {
+            document.getElementById('remote-audio').srcObject = remoteStream;
+        });
+    }
+
+    function hangUp() {
+        location.reload(); // Forma rápida de cortar la conexión
+    }
+</script>
+
+</body>
+</html>
